@@ -51,6 +51,15 @@ final class MainViewController: NSViewController, NSTableViewDataSource, NSTable
         header.addSubview(subtitle)
         header.addSubview(openButton)
 
+        let versionLabel = prep(NSTextField(labelWithString: BuildInfo.summary))
+        versionLabel.font = NSFont.systemFont(ofSize: 10)
+        versionLabel.textColor = NSColor(white: 1, alpha: 0.5)
+        header.addSubview(versionLabel)
+        NSLayoutConstraint.activate([
+            versionLabel.trailingAnchor.constraint(equalTo: header.trailingAnchor, constant: -24),
+            versionLabel.bottomAnchor.constraint(equalTo: header.bottomAnchor, constant: -8)
+        ])
+
         // Toolbar row
         searchField.placeholderString = "Filter encounters"
         searchField.sendsSearchStringImmediately = true

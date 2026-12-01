@@ -154,7 +154,7 @@ final class FormDocxRenderer {
     }
 
     private func groupXML(_ g: FacilityGroup) -> String {
-        var x = para(run(g.facility, size: 25, bold: true, color: navy), keepNext: true, before: 120, after: 40)
+        var x = ""
 
         var addr = run("Address:  ", size: 20, color: muted)
         if g.address.isEmpty {
@@ -162,7 +162,10 @@ final class FormDocxRenderer {
         } else {
             addr += run(g.address, size: 21, color: ink)
         }
-        x += para(addr, keepNext: true, after: 100)
+        var titleCell = "<w:tc><w:tcPr><w:tcW w:w=\"10080\" w:type=\"dxa\"/><w:gridSpan w:val=\"3\"/></w:tcPr>"
+        titleCell += para(run(g.facility, size: 25, bold: true, color: navy), keepNext: true, before: 120, after: 40)
+        titleCell += para(addr, keepNext: true, after: 60)
+        titleCell += "</w:tc>"
 
         x += "<w:tbl><w:tblPr><w:tblW w:w=\"10080\" w:type=\"dxa\"/><w:tblLayout w:type=\"fixed\"/>"
         x += "<w:tblCellMar><w:top w:w=\"80\" w:type=\"dxa\"/><w:left w:w=\"100\" w:type=\"dxa\"/>"
@@ -174,6 +177,7 @@ final class FormDocxRenderer {
         for (i, t) in titles.enumerated() {
             headCells.append(cell(colW[i], t, size: 16, bold: true, color: muted, fill: tint, border: false, keepNext: true))
         }
+        x += row([titleCell], header: true)
         x += row(headCells, header: true)
 
         for (i, e) in g.encounters.enumerated() {

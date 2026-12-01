@@ -16,6 +16,8 @@ Chartwell reads your records, groups visits by facility, lets you fill in addres
 - Export to Word (.docx, built from scratch with a tiny zip writer, no dependencies)
 - Filters apply to exports, so you can export a subset
 - Remembers the last file you opened
+- Version and git build number shown in the window header
+- Word tables repeat the facility name and column headings on every page
 
 ## Requirements
 
@@ -58,13 +60,13 @@ Chartwell expects a JSON file with a list of encounters. The full field list is 
     docs/
       JSON_FORMAT.md
       demo_records.json
+    scripts/
+      stamp_build.sh            writes the git build number into the built app
 
 ## Roadmap
 
-- App icon
-- Build and version label in the app
-- Repeat the facility name when a table continues onto a new page in the Word export
+- Screenshots in this README
 
 ## License
 
-Not yet chosen.
+MIT. See [LICENSE](LICENSE).
