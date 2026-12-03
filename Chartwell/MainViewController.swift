@@ -16,7 +16,8 @@ final class MainViewController: NSViewController, NSTableViewDataSource, NSTable
     private let nameOption = NameOptionView(frame: .zero)
 
     private let defaults = UserDefaults.standard
-    private let lastFileKey = "lastRecordsPath"
+    private let lastFolderKey = "lastRecordsFolder"
+    private var isShowingDemo = false
 
     // MARK: - UI
 
@@ -160,9 +161,8 @@ final class MainViewController: NSViewController, NSTableViewDataSource, NSTable
         wordButton.target = self
         wordButton.action = #selector(exportWord)
         updateStatus()
-        if let path = defaults.string(forKey: lastFileKey),
-            FileManager.default.fileExists(atPath: path) {
-            load(URL(fileURLWithPath: path), quiet: true)
+        if let demo = Bundle.main.url(forResource: "demo_records", withExtension: "json") {
+            load(demo, quiet: true, isDemo: true)
         }
     }
 
@@ -174,6 +174,9 @@ final class MainViewController: NSViewController, NSTableViewDataSource, NSTable
         panel.canChooseDirectories = false
         panel.allowsMultipleSelection = false
         panel.message = "Choose your records JSON file"
+        if let folder = defaults.string(forKey: lastFolderKey) {
+            panel.directoryURL = URL(fileURLWithPath: folder)
+        }
         panel.begin { [weak self] response in
             if response == .OK, let url = panel.url {
                 self?.load(url)
@@ -242,7 +245,7 @@ final class MainViewController: NSViewController, NSTableViewDataSource, NSTable
 
     // MARK: - Data
 
-    private func load(_ url: URL, quiet: Bool = false) {
+    private func load(_ url: URL, quiet: Bool = false, isDemo: Bool = false) {
         do {
             let file = try EncounterFile.load(from: url)
             all = file.encounters.sorted {
@@ -250,7 +253,10 @@ final class MainViewController: NSViewController, NSTableViewDataSource, NSTable
             }
             patientName = file.patient ?? ""
             nameOption.setRecordsName(patientName)
-            defaults.set(url.path, forKey: lastFileKey)
+            isShowingDemo = isDemo
+            if !isDemo {
+                defaults.set(url.deletingLastPathComponent().path, forKey: lastFolderKey)
+            }
             applyFilter()
         } catch {
             if !quiet { NSAlert(error: error).runModal() }
@@ -266,6 +272,14 @@ final class MainViewController: NSViewController, NSTableViewDataSource, NSTable
     }
 
     private func updateStatus() {
+        updateStatusText()
+        statusLabel.textColor = isShowingDemo ? NSColor.orange : Theme.secondaryText
+        if isShowingDemo && !all.isEmpty {
+            statusLabel.stringValue += "  \u{2022}  DEMO DATA"
+        }
+    }
+
+    private func updateStatusText() {
         pdfButton.isEnabled = !visible.isEmpty
         wordButton.isEnabled = !visible.isEmpty
         if all.isEmpty {

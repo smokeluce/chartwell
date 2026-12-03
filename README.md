@@ -15,7 +15,8 @@ Chartwell reads your records, groups visits by facility, lets you fill in addres
 - Export to PDF (Core Graphics, no dependencies)
 - Export to Word (.docx, built from scratch with a tiny zip writer, no dependencies)
 - Filters apply to exports, so you can export a subset
-- Remembers the last file you opened
+- Starts on built-in demo data (clearly labeled), so nothing personal loads until you open a file
+- Remembers the folder of the last file you opened
 - Version and git build number shown in the window header
 - Word tables repeat the facility name and column headings on every page
 
@@ -40,7 +41,7 @@ Chartwell expects a JSON file with a list of encounters. The full field list is 
 
 - Your records file is read in place and never copied or sent anywhere
 - Addresses you enter and your name setting are stored locally in the app's preferences on your Mac
-- App Sandbox is turned off so the app can reopen your last file at launch
+- App Sandbox is turned off so the app can read the records file you choose without extra prompts
 - The .gitignore excludes `private/`, `*Medical*.json`, `*Encounters*.json`, and generated `.pdf` and `.docx` files, so real records are hard to commit by accident
 
 ## Project layout
