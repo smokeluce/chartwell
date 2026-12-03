@@ -6,7 +6,7 @@ final class MainViewController: NSViewController, NSTableViewDataSource, NSTable
     private var visible: [Encounter] = []
     private var patientName = ""
 
-    private let table = NSTableView()
+    private let table = SpaceTableView()
     private let searchField = NSSearchField()
     private let statusLabel = NSTextField(labelWithString: "")
     private let emptyLabel = NSTextField(labelWithString: "Open a records JSON file to begin")
@@ -79,6 +79,9 @@ final class MainViewController: NSViewController, NSTableViewDataSource, NSTable
         }
 
         // Table
+        addColumn("eye", "", 44, 44)
+        table.tableColumns[0].maxWidth = 44
+        table.tableColumns[0].resizingMask = []
         addColumn("date", "Date", 110, 90)
         addColumn("facility", "Facility", 200, 140)
         addColumn("address", "Address", 190, 120)
@@ -160,6 +163,13 @@ final class MainViewController: NSViewController, NSTableViewDataSource, NSTable
         pdfButton.action = #selector(exportPDF)
         wordButton.target = self
         wordButton.action = #selector(exportWord)
+        table.onSpace = { [weak self] in self?.pinSelectedRow() }
+        if let clip = table.enclosingScrollView?.contentView {
+            clip.postsBoundsChangedNotifications = true
+            NotificationCenter.default.addObserver(forName: NSView.boundsDidChangeNotification, object: clip, queue: .main) { _ in
+                VisitBubble.shared.hide()
+            }
+        }
         updateStatus()
         if let demo = Bundle.main.url(forResource: "demo_records", withExtension: "json") {
             load(demo, quiet: true, isDemo: true)
@@ -210,6 +220,79 @@ final class MainViewController: NSViewController, NSTableViewDataSource, NSTable
                 alert.runModal()
             }
         }
+    }
+
+    // MARK: - Visit card
+
+    private func encounter(for view: NSView?) -> Encounter? {
+        guard let v = view else { return nil }
+        let row = table.row(for: v)
+        guard row >= 0, row < visible.count else { return nil }
+        return visible[row]
+    }
+
+    private func visitContext(for e: Encounter) -> String {
+        func norm(_ s: String) -> String {
+            return s.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        }
+        let same = all.filter { norm($0.facility) == norm(e.facility) }
+        if let i = same.firstIndex(where: { $0.visitID == e.visitID && $0.date == e.date }) {
+            return "Visit \(i + 1) of \(same.count) at this facility"
+        }
+        return ""
+    }
+
+    private func eyeCell(for id: NSUserInterfaceItemIdentifier) -> NSView {
+        if let reused = table.makeView(withIdentifier: id, owner: self) { return reused }
+        let cell = RowCell()
+        cell.identifier = id
+        let b = EyeButton()
+        b.isBordered = false
+        b.imagePosition = .imageOnly
+        b.imageScaling = .scaleNone
+        cell.eyeButton = b
+        cell.eyeNormal = Glyph.image(.eye, size: 20, color: Theme.secondaryText)
+        cell.eyeHover = Glyph.image(.eye, size: 20, color: Theme.accent)
+        cell.eyeSelected = Glyph.image(.eye, size: 20, color: NSColor.white)
+        b.normalImage = cell.eyeNormal
+        b.hoverImage = cell.eyeHover
+        b.image = b.normalImage
+        b.target = self
+        b.action = #selector(eyeClicked(_:))
+        b.onEnter = { [weak self, weak b] in self?.eyeHover(b, entering: true) }
+        b.onExit = { [weak self, weak b] in self?.eyeHover(b, entering: false) }
+        b.translatesAutoresizingMaskIntoConstraints = false
+        cell.addSubview(b)
+        NSLayoutConstraint.activate([
+            b.centerXAnchor.constraint(equalTo: cell.centerXAnchor),
+            b.centerYAnchor.constraint(equalTo: cell.centerYAnchor),
+            b.widthAnchor.constraint(equalToConstant: 28),
+            b.heightAnchor.constraint(equalToConstant: 28)
+        ])
+        return cell
+    }
+
+    private func eyeHover(_ b: EyeButton?, entering: Bool) {
+        guard let b = b else { return }
+        b.image = entering ? b.hoverImage : b.normalImage
+        if entering, let e = encounter(for: b) {
+            VisitBubble.shared.hoverEnter(e, context: visitContext(for: e), anchor: b.superview ?? b)
+        } else {
+            VisitBubble.shared.hoverExit()
+        }
+    }
+
+    @objc private func eyeClicked(_ sender: NSButton) {
+        guard let e = encounter(for: sender) else { return }
+        VisitBubble.shared.togglePin(e, context: visitContext(for: e), anchor: sender.superview ?? sender)
+    }
+
+    private func pinSelectedRow() {
+        let row = table.selectedRow
+        guard row >= 0, row < visible.count else { return }
+        guard let anchor = table.view(atColumn: 0, row: row, makeIfNecessary: true) else { return }
+        let e = visible[row]
+        VisitBubble.shared.togglePin(e, context: visitContext(for: e), anchor: anchor)
     }
 
     @objc private func exportWord() {
@@ -266,6 +349,7 @@ final class MainViewController: NSViewController, NSTableViewDataSource, NSTable
     private func applyFilter() {
         let q = searchField.stringValue.trimmingCharacters(in: .whitespaces).lowercased()
         visible = q.isEmpty ? all : all.filter { $0.searchText.contains(q) }
+        VisitBubble.shared.hide()
         table.reloadData()
         emptyLabel.isHidden = !all.isEmpty
         updateStatus()
@@ -301,6 +385,7 @@ final class MainViewController: NSViewController, NSTableViewDataSource, NSTable
         guard let column = tableColumn, row < visible.count else { return nil }
         let e = visible[row]
         let id = column.identifier
+        if id.rawValue == "eye" { return eyeCell(for: id) }
 
         let cell: NSTableCellView
         if let reused = tableView.makeView(withIdentifier: id, owner: self) as? NSTableCellView {
@@ -333,12 +418,16 @@ final class MainViewController: NSViewController, NSTableViewDataSource, NSTable
         cell.textField?.placeholderString = isAddress ? "Click to add address" : nil
         cell.textField?.font = font
         cell.textField?.textColor = color
+        if let rc = cell as? RowCell {
+            rc.normalColor = color
+            rc.applyStyle()
+        }
         cell.toolTip = text
         return cell
     }
 
     private func makeCell(_ id: NSUserInterfaceItemIdentifier) -> NSTableCellView {
-        let cell = NSTableCellView()
+        let cell = RowCell()
         cell.identifier = id
         let tf = NSTextField(wrappingLabelWithString: "")
         tf.translatesAutoresizingMaskIntoConstraints = false

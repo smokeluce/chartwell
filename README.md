@@ -6,6 +6,10 @@ A native macOS app that turns a JSON file of encounter records into clean, form-
 
 Chartwell reads your records, groups visits by facility, lets you fill in addresses once, and exports a polished log you can hand to someone who needs it in a specific layout. Everything runs locally. Nothing is uploaded and there are no network calls.
 
+## Screenshot
+
+![Chartwell main window with the visit card open](docs/screenshot-main.png)
+
 ## Features
 
 - Load a records JSON file and browse every encounter in a searchable table
@@ -17,6 +21,7 @@ Chartwell reads your records, groups visits by facility, lets you fill in addres
 - Filters apply to exports, so you can export a subset
 - Starts on built-in demo data (clearly labeled), so nothing personal loads until you open a file
 - Remembers the folder of the last file you opened
+- Eye icon on every row: hover for a formatted visit card, click to pin it, or press Space on a selected row
 - Version and git build number shown in the window header
 - Word tables repeat the facility name and column headings on every page
 
@@ -58,6 +63,7 @@ Chartwell expects a JSON file with a list of encounters. The full field list is 
       DocxExporter.swift        Word layout
       ZipWriter.swift           minimal zip writer for .docx
       Theme.swift               colors
+      VisitBubble.swift         visit card, drawn icons, eye button
     docs/
       JSON_FORMAT.md
       demo_records.json
@@ -66,7 +72,7 @@ Chartwell expects a JSON file with a list of encounters. The full field list is 
 
 ## Roadmap
 
-- Screenshots in this README
+- PDF and Word export previews in this README
 
 ## License
 

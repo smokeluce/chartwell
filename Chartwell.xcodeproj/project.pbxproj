@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		6C41D2A930C10BE300E96E7F /* demo_records.json in Resources */ = {isa = PBXBuildFile; fileRef = 6C41D2A830C10BE300E96E7F /* demo_records.json */; };
+		6C41D2AB30C110BB00E96E7F /* VisitBubble.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C41D2AA30C110BB00E96E7F /* VisitBubble.swift */; };
 		6C9305D030B0032000DD0156 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C9305CF30B0032000DD0156 /* AppDelegate.swift */; };
 		6C9305D230B0032400DD0156 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 6C9305D130B0032400DD0156 /* Assets.xcassets */; };
 		6C9305D530B0032400DD0156 /* MainMenu.xib in Resources */ = {isa = PBXBuildFile; fileRef = 6C9305D330B0032400DD0156 /* MainMenu.xib */; };
@@ -23,6 +25,8 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		6C41D2A830C10BE300E96E7F /* demo_records.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json; name = demo_records.json; path = docs/demo_records.json; sourceTree = SOURCE_ROOT; };
+		6C41D2AA30C110BB00E96E7F /* VisitBubble.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = VisitBubble.swift; sourceTree = "<group>"; };
 		6C9305CC30B0032000DD0156 /* Chartwell.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Chartwell.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		6C9305CF30B0032000DD0156 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		6C9305D130B0032400DD0156 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -71,6 +75,8 @@
 		6C9305CE30B0032000DD0156 /* Chartwell */ = {
 			isa = PBXGroup;
 			children = (
+				6C41D2AA30C110BB00E96E7F /* VisitBubble.swift */,
+				6C41D2A830C10BE300E96E7F /* demo_records.json */,
 				6C9305EE30B00C1300DD0156 /* DocxExporter.swift */,
 				6C9305ED30B00C1300DD0156 /* ZipWriter.swift */,
 				6C9305EB30B0098400DD0156 /* PDFExporter.swift */,
@@ -151,6 +157,7 @@
 			files = (
 				6C9305D230B0032400DD0156 /* Assets.xcassets in Resources */,
 				6C9305D530B0032400DD0156 /* MainMenu.xib in Resources */,
+				6C41D2A930C10BE300E96E7F /* demo_records.json in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -189,6 +196,7 @@
 				6C9305F030B00C1300DD0156 /* DocxExporter.swift in Sources */,
 				6C9305E930B007FB00DD0156 /* NameOptionView.swift in Sources */,
 				6C9305EC30B0098400DD0156 /* PDFExporter.swift in Sources */,
+				6C41D2AB30C110BB00E96E7F /* VisitBubble.swift in Sources */,
 				6C9305EA30B007FB00DD0156 /* Grouping.swift in Sources */,
 				6C9305E830B007FB00DD0156 /* AddressBook.swift in Sources */,
 				6C9305E030B005EC00DD0156 /* Theme.swift in Sources */,
