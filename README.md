@@ -2,6 +2,14 @@
 
 <p align="center"><img src="docs/icon.png" width="160" alt="Chartwell icon"></p>
 
+<p align="center">
+  <img src="https://img.shields.io/badge/macOS-10.13%2B-1B2844?logo=apple&logoColor=white" alt="macOS 10.13+">
+  <img src="https://img.shields.io/badge/Swift-4.2-F05138?logo=swift&logoColor=white" alt="Swift 4.2">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-2E75B5" alt="MIT License"></a>
+  <img src="https://img.shields.io/badge/dependencies-none-2E75B5" alt="No dependencies">
+  <a href="https://github.com/smokeluce/chartwell/commits/main"><img src="https://img.shields.io/github/last-commit/smokeluce/chartwell?color=1B2844" alt="Last commit"></a>
+</p>
+
 A native macOS app that turns a JSON file of encounter records into clean, form-ready PDF and Word (.docx) documents.
 
 Chartwell reads your records, groups visits by facility, lets you fill in addresses once, and exports a polished log you can hand to someone who needs it in a specific layout. Everything runs locally. Nothing is uploaded and there are no network calls.
