@@ -18,6 +18,10 @@ Chartwell reads your records, groups visits by facility, lets you fill in addres
 
 ![Chartwell main window with the visit card open](docs/screenshot-main.png)
 
+## What it produces
+
+![PDF and Word export of the demo records](docs/export-preview.png)
+
 ## Features
 
 - Load a records JSON file and browse every encounter in a searchable table
@@ -80,7 +84,7 @@ Chartwell expects a JSON file with a list of encounters. The full field list is 
 
 ## Roadmap
 
-- PDF and Word export previews in this README
+- Ideas and bug reports are welcome via GitHub Issues
 
 ## License
 
