@@ -52,7 +52,7 @@ Press Cmd+R in Xcode.
 
 ## Records format
 
-Chartwell expects a JSON file with a list of encounters. The full field list is in [docs/JSON_FORMAT.md](docs/JSON_FORMAT.md), and [docs/demo_records.json](docs/demo_records.json) is a complete fake example (34 encounters) you can open to try the app.
+Chartwell expects a JSON file with a list of encounters. The full field list is in [docs/JSON_FORMAT.md](docs/JSON_FORMAT.md), and [docs/demo_records.json](docs/demo_records.json) is a complete fake example (34 encounters) you can open to try the app. Building the file from your own portal's visit list? See [Creating a records file](docs/JSON_FORMAT.md#creating-a-records-file).
 
 ## Privacy
 
