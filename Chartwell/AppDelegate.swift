@@ -7,6 +7,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     private var mainWindow: NSWindow?
 
     func applicationDidFinishLaunching(_ aNotification: Notification) {
+        if let aboutItem = NSApp.mainMenu?.items.first?.submenu?.items.first {
+            aboutItem.target = self
+            aboutItem.action = #selector(showAbout(_:))
+        }
         window?.close()
 
         let vc = MainViewController()
@@ -20,6 +24,16 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         w.center()
         w.makeKeyAndOrderFront(nil)
         mainWindow = w
+    }
+
+    @objc func showAbout(_ sender: Any?) {
+        let p = BuildInfo.parts
+        var build = p.build
+        if !p.sha.isEmpty { build += " \u{2022} " + p.sha }
+        NSApp.orderFrontStandardAboutPanel(options: [
+            NSApplication.AboutPanelOptionKey.applicationVersion: p.version,
+            NSApplication.AboutPanelOptionKey.version: build
+        ])
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {

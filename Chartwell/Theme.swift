@@ -9,21 +9,24 @@ enum Theme {
 }
 
 enum BuildInfo {
-    static var summary: String {
+    static var parts: (version: String, build: String, sha: String) {
         let info = Bundle.main.infoDictionary ?? [:]
         let version = info["CFBundleShortVersionString"] as? String ?? "?"
         var build = info["CFBundleVersion"] as? String ?? "?"
-        var stampSHA = info["GitSHA"] as? String ?? ""
+        var sha = info["GitSHA"] as? String ?? ""
         if let url = Bundle.main.url(forResource: "build_stamp", withExtension: "txt"),
             let text = try? String(contentsOf: url, encoding: .utf8) {
-            let parts = text.split(separator: " ").map { String($0).trimmingCharacters(in: .whitespacesAndNewlines) }
-            if parts.count > 0, !parts[0].isEmpty { build = parts[0] }
-            if parts.count > 1 { stampSHA = parts[1] }
+            let bits = text.split(separator: " ").map { String($0).trimmingCharacters(in: .whitespacesAndNewlines) }
+            if bits.count > 0, !bits[0].isEmpty { build = bits[0] }
+            if bits.count > 1 { sha = bits[1] }
         }
-        var s = "v\(version) (build \(build)"
-        if !stampSHA.isEmpty {
-            s += " \u{2022} \(stampSHA)"
-        }
+        return (version, build, sha)
+    }
+
+    static var summary: String {
+        let p = parts
+        var s = "v\(p.version) (build \(p.build)"
+        if !p.sha.isEmpty { s += " \u{2022} \(p.sha)" }
         return s + ")"
     }
 }
