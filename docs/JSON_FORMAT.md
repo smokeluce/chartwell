@@ -26,7 +26,7 @@ Real records files should never be committed. The repo's .gitignore excludes pri
 
 ## Creating a records file
 
-If your records are not already in this format, many patient portals let you view or download your visit history, and an AI assistant can help arrange that list into the schema above. This step is optional and happens entirely outside Chartwell, which never uploads or sends anything.
+If your records are not already in this format, many patient portals let you view or download your visit history, and an AI assistant can help arrange that list into the schema above. This step is optional and happens entirely outside Chartwell, which never uploads your records.
 
 Before you do:
 

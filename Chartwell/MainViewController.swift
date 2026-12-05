@@ -319,6 +319,24 @@ final class MainViewController: NSViewController, NSTableViewDataSource, NSTable
         }
     }
 
+    // MARK: - Address lookup
+
+    @objc private func wandClicked(_ sender: NSButton) {
+        let row = table.row(for: sender)
+        guard row >= 0, row < visible.count else { return }
+        let e = visible[row]
+        VisitBubble.shared.hide()
+        guard AddressFinder.confirmConsent() else { return }
+        let facility = e.facility
+        AddressFinder.find(facility: e.facility, location: e.location) { [weak self] outcome in
+            guard let me = self else { return }
+            AddressFinder.present(outcome, facility: facility, in: me.view.window) { chosen in
+                AddressBook.shared.setAddress(chosen, for: facility)
+                me.table.reloadData()
+            }
+        }
+    }
+
     @objc private func addressEdited(_ sender: NSTextField) {
         let row = table.row(for: sender)
         guard row >= 0, row < visible.count else { return }
@@ -416,6 +434,9 @@ final class MainViewController: NSViewController, NSTableViewDataSource, NSTable
         cell.textField?.isEditable = isAddress
         cell.textField?.isSelectable = isAddress
         cell.textField?.placeholderString = isAddress ? "Click to add address" : nil
+        if let rc = cell as? RowCell {
+            rc.wandButton?.isHidden = !(isAddress && text.isEmpty)
+        }
         cell.textField?.font = font
         cell.textField?.textColor = color
         if let rc = cell as? RowCell {
@@ -440,9 +461,30 @@ final class MainViewController: NSViewController, NSTableViewDataSource, NSTable
         cell.textField = tf
         NSLayoutConstraint.activate([
             tf.leadingAnchor.constraint(equalTo: cell.leadingAnchor, constant: 10),
-            tf.trailingAnchor.constraint(equalTo: cell.trailingAnchor, constant: -10),
+            tf.trailingAnchor.constraint(equalTo: cell.trailingAnchor, constant: id.rawValue == "address" ? -34 : -10),
             tf.centerYAnchor.constraint(equalTo: cell.centerYAnchor)
         ])
+        if id.rawValue == "address" {
+            let w = NSButton()
+            w.isBordered = false
+            w.imagePosition = .imageOnly
+            w.imageScaling = .scaleNone
+            w.toolTip = "Look up this facility's address"
+            w.target = self
+            w.action = #selector(wandClicked(_:))
+            w.translatesAutoresizingMaskIntoConstraints = false
+            cell.addSubview(w)
+            cell.wandButton = w
+            cell.wandNormal = Glyph.image(.wand, size: 18, color: Theme.accent)
+            cell.wandSelected = Glyph.image(.wand, size: 18, color: NSColor.white)
+            w.image = cell.wandNormal
+            NSLayoutConstraint.activate([
+                w.trailingAnchor.constraint(equalTo: cell.trailingAnchor, constant: -8),
+                w.centerYAnchor.constraint(equalTo: cell.centerYAnchor),
+                w.widthAnchor.constraint(equalToConstant: 24),
+                w.heightAnchor.constraint(equalToConstant: 24)
+            ])
+        }
         return cell
     }
 }

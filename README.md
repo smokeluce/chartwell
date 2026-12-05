@@ -12,7 +12,7 @@
 
 A native macOS app that turns a JSON file of encounter records into clean, form-ready PDF and Word (.docx) documents.
 
-Chartwell reads your records, groups visits by facility, lets you fill in addresses once, and exports a polished log you can hand to someone who needs it in a specific layout. Everything runs locally. Nothing is uploaded and there are no network calls.
+Chartwell reads your records, groups visits by facility, lets you fill in addresses once, and exports a polished log you can hand to someone who needs it in a specific layout. Everything runs locally. Nothing is uploaded. The only network feature is an optional address lookup that you trigger yourself and that sends just a facility name and city.
 
 ## Screenshot
 
@@ -33,6 +33,7 @@ Chartwell reads your records, groups visits by facility, lets you fill in addres
 - Filters apply to exports, so you can export a subset
 - Starts on built-in demo data (clearly labeled), so nothing personal loads until you open a file
 - Remembers the folder of the last file you opened
+- Optional address lookup: a wand icon in an empty Address cell proposes an address from OpenStreetMap. It asks permission first and sends only the facility name and city
 - Eye icon on every row: hover for a formatted visit card, click to pin it, or press Space on a selected row
 - Version and git build number shown in the window header
 - Word tables repeat the facility name and column headings on every page
@@ -57,6 +58,7 @@ Chartwell expects a JSON file with a list of encounters. The full field list is 
 ## Privacy
 
 - Your records file is read in place and never copied or sent anywhere
+- The only network feature is the optional address lookup (wand icon). It asks before its first use and sends only a facility name and city to the OpenStreetMap public search service, nothing else
 - Addresses you enter and your name setting are stored locally in the app's preferences on your Mac
 - App Sandbox is turned off so the app can read the records file you choose without extra prompts
 - The .gitignore excludes `private/`, `*Medical*.json`, `*Encounters*.json`, and generated `.pdf` and `.docx` files, so real records are hard to commit by accident
@@ -70,6 +72,7 @@ Chartwell expects a JSON file with a list of encounters. The full field list is 
       Encounter.swift           record model and JSON loading
       Grouping.swift            groups visits by facility
       AddressBook.swift         per-facility addresses
+      AddressLookup.swift       optional address lookup (OpenStreetMap)
       Settings.swift            stored options
       PDFExporter.swift         PDF layout
       DocxExporter.swift        Word layout

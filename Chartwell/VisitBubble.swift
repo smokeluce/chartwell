@@ -2,7 +2,7 @@ import Cocoa
 
 // MARK: - Drawn glyphs
 
-enum GlyphKind { case eye, calendar, building, pin, person, note }
+enum GlyphKind { case eye, calendar, building, pin, person, note, wand }
 
 enum Glyph {
     static func image(_ kind: GlyphKind, size: CGFloat, color: NSColor) -> NSImage {
@@ -82,6 +82,15 @@ enum Glyph {
             shoulders.curve(to: NSPoint(x: 19.5, y: 3.5), controlPoint1: NSPoint(x: 4.5, y: 12), controlPoint2: NSPoint(x: 19.5, y: 12))
             shoulders.close()
             return [(head, false), (shoulders, false)]
+
+        case .wand:
+            var result: [(NSBezierPath, Bool)] = []
+            result.append((line(3.5, 3.5, 14, 14), false))
+            result.append((line(18, 13.5, 18, 22), false))
+            result.append((line(13.8, 17.75, 22.2, 17.75), false))
+            result.append((NSBezierPath(ovalIn: NSRect(x: 5.5, y: 17.5, width: 2.2, height: 2.2)), true))
+            result.append((NSBezierPath(ovalIn: NSRect(x: 19.3, y: 7.5, width: 2.2, height: 2.2)), true))
+            return result
 
         case .note:
             let page = NSBezierPath(roundedRect: NSRect(x: 4.5, y: 3, width: 15, height: 18), xRadius: 2, yRadius: 2)
@@ -468,6 +477,9 @@ final class RowCell: NSTableCellView {
     var eyeNormal: NSImage?
     var eyeHover: NSImage?
     var eyeSelected: NSImage?
+    var wandButton: NSButton?
+    var wandNormal: NSImage?
+    var wandSelected: NSImage?
 
     override var backgroundStyle: NSView.BackgroundStyle {
         didSet { applyStyle() }
@@ -476,6 +488,7 @@ final class RowCell: NSTableCellView {
     func applyStyle() {
         let selected = (backgroundStyle == .dark)
         textField?.textColor = selected ? NSColor.white : normalColor
+        if let w = wandButton { w.image = selected ? wandSelected : wandNormal }
         if let b = eyeButton {
             b.normalImage = selected ? eyeSelected : eyeNormal
             b.hoverImage = selected ? eyeSelected : eyeHover

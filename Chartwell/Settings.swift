@@ -9,6 +9,11 @@ final class Settings {
         set { d.set(newValue, forKey: "useRecordsName") }
     }
 
+    var addressLookupApproved: Bool {
+        get { return d.bool(forKey: "addressLookupApproved") }
+        set { d.set(newValue, forKey: "addressLookupApproved") }
+    }
+
     var customName: String {
         get { return d.string(forKey: "customName") ?? "" }
         set { d.set(newValue, forKey: "customName") }
