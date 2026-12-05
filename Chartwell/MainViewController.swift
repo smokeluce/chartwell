@@ -164,6 +164,9 @@ final class MainViewController: NSViewController, NSTableViewDataSource, NSTable
         wordButton.target = self
         wordButton.action = #selector(exportWord)
         table.onSpace = { [weak self] in self?.pinSelectedRow() }
+        NotificationCenter.default.addObserver(forName: AddressBook.didChange, object: nil, queue: .main) { [weak self] _ in
+            self?.table.reloadData()
+        }
         if let clip = table.enclosingScrollView?.contentView {
             clip.postsBoundsChangedNotifications = true
             NotificationCenter.default.addObserver(forName: NSView.boundsDidChangeNotification, object: clip, queue: .main) { _ in
@@ -319,6 +322,25 @@ final class MainViewController: NSViewController, NSTableViewDataSource, NSTable
         }
     }
 
+    // MARK: - Address book
+
+    func showAddressBook() {
+        AddressBookWindow.shared.show(context: { [weak self] in
+            self?.addressContext() ?? (usage: [:], locations: [:])
+        })
+    }
+
+    private func addressContext() -> (usage: [String: Int], locations: [String: String]) {
+        var usage = [String: Int]()
+        var places = [String: String]()
+        for e in all {
+            let k = AddressBook.shared.key(e.facility)
+            usage[k, default: 0] += 1
+            if places[k] == nil && !e.location.isEmpty { places[k] = e.location }
+        }
+        return (usage, places)
+    }
+
     // MARK: - Address lookup
 
     @objc private func wandClicked(_ sender: NSButton) {
@@ -332,6 +354,7 @@ final class MainViewController: NSViewController, NSTableViewDataSource, NSTable
             guard let me = self else { return }
             AddressFinder.present(outcome, facility: facility, in: me.view.window) { chosen in
                 AddressBook.shared.setAddress(chosen, for: facility)
+                AddressBook.shared.learnPlaces(me.all.map { (facility: $0.facility, location: $0.location) })
                 me.table.reloadData()
             }
         }
@@ -355,6 +378,8 @@ final class MainViewController: NSViewController, NSTableViewDataSource, NSTable
             patientName = file.patient ?? ""
             nameOption.setRecordsName(patientName)
             isShowingDemo = isDemo
+            AddressBook.shared.learnNames(all.map { $0.facility })
+            AddressBook.shared.learnPlaces(all.map { (facility: $0.facility, location: $0.location) })
             if !isDemo {
                 defaults.set(url.deletingLastPathComponent().path, forKey: lastFolderKey)
             }

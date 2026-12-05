@@ -11,6 +11,12 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             aboutItem.target = self
             aboutItem.action = #selector(showAbout(_:))
         }
+        if let appMenu = NSApp.mainMenu?.items.first?.submenu {
+            let item = NSMenuItem(title: "Address Book\u{2026}", action: #selector(showAddressBook(_:)), keyEquivalent: "a")
+            item.keyEquivalentModifierMask = [.command, .shift]
+            item.target = self
+            appMenu.insertItem(item, at: min(1, appMenu.items.count))
+        }
         window?.close()
 
         let vc = MainViewController()
@@ -34,6 +40,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             NSApplication.AboutPanelOptionKey.applicationVersion: p.version,
             NSApplication.AboutPanelOptionKey.version: build
         ])
+    }
+
+    @objc func showAddressBook(_ sender: Any?) {
+        (mainWindow?.contentViewController as? MainViewController)?.showAddressBook()
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
