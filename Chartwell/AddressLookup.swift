@@ -206,7 +206,7 @@ enum AddressFinder {
             var collected = [AddressCandidate]()
             var seenAddr = Set<String>()
             for (i, q) in queries.enumerated() {
-                if collected.count >= 6 { break }
+                if collected.count >= 10 { break }
                 if i > 0 { Thread.sleep(forTimeInterval: 1.2) }
                 let sem = DispatchSemaphore(value: 0)
                 var got: [AddressCandidate]?
@@ -229,7 +229,7 @@ enum AddressFinder {
                 }
             }
             if !collected.isEmpty {
-                let top = Array(collected.prefix(6))
+                let top = Array(collected.prefix(10))
                 DispatchQueue.main.async { completion(.suggestions(top)) }
                 return
             }
@@ -248,42 +248,7 @@ enum AddressFinder {
         return String(c.displayName.prefix(110))
     }
 
-    // Content of the suggestion dialog: which facility this is for, then the candidates.
-    private static func suggestionAccessory(facility: String, body: String, warning: String) -> NSView {
-        let width: CGFloat = 400
-        func label(_ text: String, _ font: NSFont, _ color: NSColor, wrap: Bool) -> NSTextField {
-            let tf = wrap ? NSTextField(wrappingLabelWithString: text) : NSTextField(labelWithString: text)
-            tf.font = font
-            tf.textColor = color
-            tf.isSelectable = true
-            tf.maximumNumberOfLines = 0
-            tf.preferredMaxLayoutWidth = width
-            tf.translatesAutoresizingMaskIntoConstraints = false
-            tf.widthAnchor.constraint(equalToConstant: width).isActive = true
-            return tf
-        }
-        let mono = NSFont.userFixedPitchFont(ofSize: 12) ?? NSFont.systemFont(ofSize: 12)
-        let caption = label("ADDRESS FOR", NSFont.systemFont(ofSize: 10), Theme.secondaryText, wrap: false)
-        let target = label(facility, mono, Theme.accent, wrap: true)
-        let list = label(body, NSFont.systemFont(ofSize: 13), NSColor.labelColor, wrap: true)
-        let note = label(warning, NSFont.systemFont(ofSize: 11), Theme.secondaryText, wrap: true)
-        let stack = NSStackView(views: [caption, target, list, note])
-        stack.orientation = .vertical
-        stack.alignment = .leading
-        stack.spacing = 6
-        stack.setCustomSpacing(14, after: target)
-        stack.translatesAutoresizingMaskIntoConstraints = false
-        let box = NSView(frame: NSRect(x: 0, y: 0, width: width, height: 10))
-        box.addSubview(stack)
-        NSLayoutConstraint.activate([
-            stack.topAnchor.constraint(equalTo: box.topAnchor),
-            stack.leadingAnchor.constraint(equalTo: box.leadingAnchor),
-            stack.widthAnchor.constraint(equalToConstant: width)
-        ])
-        stack.layoutSubtreeIfNeeded()
-        box.frame = NSRect(x: 0, y: 0, width: width, height: ceil(stack.fittingSize.height))
-        return box
-    }
+    // MARK: Suggestion dialog
 
     private static let pageSize = 2
 
@@ -295,10 +260,54 @@ enum AddressFinder {
 
     private static func presentPage(_ outcome: LookupOutcome, facility: String, page: Int, in window: NSWindow?,
                                     done: (() -> Void)?, use: @escaping (String) -> Void) {
+        if case .suggestions(let list) = outcome {
+            let warning = "This comes from OpenStreetMap and may be wrong or out of date. Check it before it goes on a form."
+            let start = page * pageSize
+            let end = min(start + pageSize, list.count)
+            let shown = Array(list[start..<end])
+            let hasMore = end < list.count
+            let hasBack = page > 0
+            var items = [(number: Int, address: String, matched: String)]()
+            for (i, c) in shown.enumerated() {
+                items.append((number: start + i + 1, address: c.address, matched: describe(c)))
+            }
+            let title: String
+            var useTitles = [String]()
+            if list.count == 1 {
+                title = "Suggested address for:"
+                useTitles = ["Use This Address"]
+            } else {
+                title = page == 0 ? "Possible addresses for:" : "More possible addresses for:"
+                for i in 0..<shown.count { useTitles.append("Use #\(start + i + 1)") }
+            }
+            var moreTitle: String? = nil
+            if hasMore {
+                let n = min(pageSize, list.count - end)
+                moreTitle = n == 1 ? "Get 1 More Alternative" : "Get \(n) More Alternatives"
+            }
+            SuggestionSheet.present(parent: window, title: title, facility: facility, items: items,
+                                    warning: warning, useTitles: useTitles, moreTitle: moreTitle,
+                                    hasBack: hasBack) { code in
+                if code >= 0 && code < shown.count {
+                    use(shown[code].address)
+                    done?()
+                } else if code == SuggestionSheet.codeMore {
+                    DispatchQueue.main.async {
+                        AddressFinder.presentPage(outcome, facility: facility, page: page + 1, in: window, done: done, use: use)
+                    }
+                } else if code == SuggestionSheet.codeBack {
+                    DispatchQueue.main.async {
+                        AddressFinder.presentPage(outcome, facility: facility, page: page - 1, in: window, done: done, use: use)
+                    }
+                } else {
+                    done?()
+                }
+            }
+            return
+        }
+
         let alert = NSAlert()
         alert.alertStyle = .informational
-        var shown = [AddressCandidate]()
-        var hasMore = false
         switch outcome {
         case .notEnough:
             alert.messageText = "Not enough information to suggest an address"
@@ -308,52 +317,183 @@ enum AddressFinder {
             alert.messageText = "Couldn't reach the address service"
             alert.informativeText = message + "\n\nCheck your connection and try again, or type the address by hand."
             alert.addButton(withTitle: "OK")
-        case .suggestions(let list):
-            let warning = "This comes from OpenStreetMap and may be wrong or out of date. Check it before it goes on a form."
-            let start = page * AddressFinder.pageSize
-            let end = min(start + AddressFinder.pageSize, list.count)
-            shown = Array(list[start..<end])
-            hasMore = end < list.count
-            if list.count == 1 {
-                alert.messageText = "Suggested address"
-                alert.accessoryView = AddressFinder.suggestionAccessory(facility: facility, body: "\(list[0].address)\n\nMatched: \(describe(list[0]))", warning: warning)
-                alert.addButton(withTitle: "Use This Address")
-            } else {
-                alert.messageText = page == 0 ? "Possible addresses" : "More possible addresses"
-                var lines = [String]()
-                for (i, c) in shown.enumerated() {
-                    lines.append("\(start + i + 1). \(c.address)  (\(describe(c)))")
-                }
-                alert.accessoryView = AddressFinder.suggestionAccessory(facility: facility, body: lines.joined(separator: "\n"), warning: warning)
-                for i in 0..<shown.count { alert.addButton(withTitle: "Use #\(start + i + 1)") }
-            }
-            if hasMore {
-                let n = min(AddressFinder.pageSize, list.count - end)
-                alert.addButton(withTitle: n == 1 ? "Get 1 More Alternative" : "Get \(n) More Alternatives")
-            }
-            alert.addButton(withTitle: "Cancel")
+        case .suggestions:
+            break
         }
-        let shownNow = shown
-        let moreNow = hasMore
-        let handle: (NSApplication.ModalResponse) -> Void = { r in
-            let idx = r.rawValue - NSApplication.ModalResponse.alertFirstButtonReturn.rawValue
-            if idx >= 0 && idx < shownNow.count {
-                use(shownNow[idx].address)
-                done?()
-                return
-            }
-            if moreNow && idx == shownNow.count {
-                DispatchQueue.main.async {
-                    AddressFinder.presentPage(outcome, facility: facility, page: page + 1, in: window, done: done, use: use)
-                }
-                return
-            }
-            done?()
-        }
+        let handle: (NSApplication.ModalResponse) -> Void = { _ in done?() }
         if let w = window {
             alert.beginSheetModal(for: w, completionHandler: handle)
         } else {
             handle(alert.runModal())
         }
+    }
+}
+
+// MARK: - Custom suggestion sheet (everything sits inside the warm card)
+
+final class SuggestionSheet: NSObject {
+    static let codeMore = 100
+    static let codeBack = 101
+    static let codeCancel = 102
+    private static var active = [SuggestionSheet]()
+
+    private let panel: NSPanel
+    private weak var parent: NSWindow?
+    private let completion: (Int) -> Void
+
+    private init(parent: NSWindow?, completion: @escaping (Int) -> Void) {
+        self.parent = parent
+        self.completion = completion
+        panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 540, height: 240),
+                        styleMask: [.titled], backing: .buffered, defer: false)
+        super.init()
+        panel.isReleasedWhenClosed = false
+    }
+
+    static func present(parent: NSWindow?, title: String, facility: String,
+                        items: [(number: Int, address: String, matched: String)],
+                        warning: String, useTitles: [String], moreTitle: String?, hasBack: Bool,
+                        completion: @escaping (Int) -> Void) {
+        let s = SuggestionSheet(parent: parent, completion: completion)
+        active.append(s)
+        s.build(title: title, facility: facility, items: items, warning: warning,
+                useTitles: useTitles, moreTitle: moreTitle, hasBack: hasBack)
+        if let p = parent {
+            p.beginSheet(s.panel, completionHandler: nil)
+        } else {
+            NSApp.runModal(for: s.panel)
+        }
+    }
+
+    private func build(title: String, facility: String,
+                       items: [(number: Int, address: String, matched: String)],
+                       warning: String, useTitles: [String], moreTitle: String?, hasBack: Bool) {
+        let width: CGFloat = 540
+        let pad: CGFloat = 22
+        let iconSize: CGFloat = 56
+        let gap: CGFloat = 16
+        let column = width - pad * 2 - iconSize - gap
+        let glyph: CGFloat = 16
+        let textWidth = column - glyph - 8
+
+        guard let content = panel.contentView else { return }
+        content.wantsLayer = true
+        content.layer?.backgroundColor = Theme.warmTint.cgColor
+
+        func label(_ text: String, _ font: NSFont, _ color: NSColor, width w: CGFloat) -> NSTextField {
+            let tf = NSTextField(wrappingLabelWithString: text)
+            tf.font = font
+            tf.textColor = color
+            tf.isSelectable = true
+            tf.maximumNumberOfLines = 0
+            tf.preferredMaxLayoutWidth = w
+            tf.translatesAutoresizingMaskIntoConstraints = false
+            tf.widthAnchor.constraint(equalToConstant: w).isActive = true
+            return tf
+        }
+        func icon(_ kind: GlyphKind) -> NSImageView {
+            let v = NSImageView()
+            v.image = Glyph.image(kind, size: glyph, color: Theme.warm)
+            v.translatesAutoresizingMaskIntoConstraints = false
+            v.widthAnchor.constraint(equalToConstant: glyph).isActive = true
+            v.heightAnchor.constraint(equalToConstant: glyph).isActive = true
+            return v
+        }
+        func row(_ kind: GlyphKind, _ body: NSView) -> NSStackView {
+            let r = NSStackView(views: [icon(kind), body])
+            r.orientation = .horizontal
+            r.alignment = .top
+            r.spacing = 8
+            return r
+        }
+        func button(_ text: String, tag: Int) -> NSButton {
+            let b = NSButton(title: text, target: self, action: #selector(tapped(_:)))
+            b.bezelStyle = .rounded
+            b.tag = tag
+            return b
+        }
+
+        let appIcon = NSImageView()
+        appIcon.image = NSApp.applicationIconImage
+        appIcon.imageScaling = .scaleProportionallyUpOrDown
+        appIcon.translatesAutoresizingMaskIntoConstraints = false
+        appIcon.widthAnchor.constraint(equalToConstant: iconSize).isActive = true
+        appIcon.heightAnchor.constraint(equalToConstant: iconSize).isActive = true
+
+        let stack = NSStackView()
+        stack.orientation = .vertical
+        stack.alignment = .leading
+        stack.spacing = 10
+        stack.translatesAutoresizingMaskIntoConstraints = false
+
+        stack.addArrangedSubview(label(title, NSFont.boldSystemFont(ofSize: 13), NSColor.labelColor, width: column))
+        let mono = NSFont.userFixedPitchFont(ofSize: 12) ?? NSFont.systemFont(ofSize: 12)
+        stack.addArrangedSubview(row(.building, label(facility, mono, Theme.warm, width: textWidth)))
+        let sep = NSBox()
+        sep.boxType = .separator
+        sep.translatesAutoresizingMaskIntoConstraints = false
+        sep.widthAnchor.constraint(equalToConstant: column).isActive = true
+        stack.addArrangedSubview(sep)
+
+        for item in items {
+            let line = label("\(item.number). \(item.address)", NSFont.systemFont(ofSize: 13),
+                             NSColor.labelColor, width: textWidth)
+            let matched = label(item.matched, NSFont.systemFont(ofSize: 11), Theme.secondaryText, width: textWidth)
+            let text = NSStackView(views: [line, matched])
+            text.orientation = .vertical
+            text.alignment = .leading
+            text.spacing = 1
+            stack.addArrangedSubview(row(.pin, text))
+        }
+        let note = label(warning, NSFont.systemFont(ofSize: 11), Theme.secondaryText, width: column)
+        stack.addArrangedSubview(note)
+        stack.setCustomSpacing(16, after: note)
+
+        let spacer = NSView()
+        spacer.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        var bar = [NSView]()
+        bar.append(spacer)
+        if hasBack { bar.append(button("Back", tag: SuggestionSheet.codeBack)) }
+        let cancel = button("Cancel", tag: SuggestionSheet.codeCancel)
+        cancel.keyEquivalent = "\u{1b}"
+        bar.append(cancel)
+        if let m = moreTitle { bar.append(button(m, tag: SuggestionSheet.codeMore)) }
+        for (i, t) in useTitles.enumerated() {
+            let b = button(t, tag: i)
+            if i == 0 { b.keyEquivalent = "\r" }
+            bar.append(b)
+        }
+        let barStack = NSStackView(views: bar)
+        barStack.orientation = .horizontal
+        barStack.alignment = .centerY
+        barStack.spacing = 8
+        barStack.translatesAutoresizingMaskIntoConstraints = false
+        barStack.widthAnchor.constraint(equalToConstant: column).isActive = true
+        stack.addArrangedSubview(barStack)
+
+        content.addSubview(appIcon)
+        content.addSubview(stack)
+        NSLayoutConstraint.activate([
+            appIcon.topAnchor.constraint(equalTo: content.topAnchor, constant: pad),
+            appIcon.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: pad),
+            stack.topAnchor.constraint(equalTo: content.topAnchor, constant: pad),
+            stack.leadingAnchor.constraint(equalTo: appIcon.trailingAnchor, constant: gap),
+            stack.widthAnchor.constraint(equalToConstant: column)
+        ])
+        stack.layoutSubtreeIfNeeded()
+        let height = ceil(max(stack.fittingSize.height, iconSize)) + pad * 2
+        panel.setContentSize(NSSize(width: width, height: height))
+    }
+
+    @objc private func tapped(_ sender: NSButton) {
+        let code = sender.tag
+        if let p = parent {
+            p.endSheet(panel)
+        } else {
+            NSApp.stopModal()
+        }
+        panel.orderOut(nil)
+        SuggestionSheet.active.removeAll { $0 === self }
+        completion(code)
     }
 }
