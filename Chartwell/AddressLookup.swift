@@ -248,6 +248,43 @@ enum AddressFinder {
         return String(c.displayName.prefix(110))
     }
 
+    // Content of the suggestion dialog: which facility this is for, then the candidates.
+    private static func suggestionAccessory(facility: String, body: String, warning: String) -> NSView {
+        let width: CGFloat = 400
+        func label(_ text: String, _ font: NSFont, _ color: NSColor, wrap: Bool) -> NSTextField {
+            let tf = wrap ? NSTextField(wrappingLabelWithString: text) : NSTextField(labelWithString: text)
+            tf.font = font
+            tf.textColor = color
+            tf.isSelectable = true
+            tf.maximumNumberOfLines = 0
+            tf.preferredMaxLayoutWidth = width
+            tf.translatesAutoresizingMaskIntoConstraints = false
+            tf.widthAnchor.constraint(equalToConstant: width).isActive = true
+            return tf
+        }
+        let mono = NSFont.userFixedPitchFont(ofSize: 12) ?? NSFont.systemFont(ofSize: 12)
+        let caption = label("ADDRESS FOR", NSFont.systemFont(ofSize: 10), Theme.secondaryText, wrap: false)
+        let target = label(facility, mono, Theme.accent, wrap: true)
+        let list = label(body, NSFont.systemFont(ofSize: 13), NSColor.labelColor, wrap: true)
+        let note = label(warning, NSFont.systemFont(ofSize: 11), Theme.secondaryText, wrap: true)
+        let stack = NSStackView(views: [caption, target, list, note])
+        stack.orientation = .vertical
+        stack.alignment = .leading
+        stack.spacing = 6
+        stack.setCustomSpacing(14, after: target)
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        let box = NSView(frame: NSRect(x: 0, y: 0, width: width, height: 10))
+        box.addSubview(stack)
+        NSLayoutConstraint.activate([
+            stack.topAnchor.constraint(equalTo: box.topAnchor),
+            stack.leadingAnchor.constraint(equalTo: box.leadingAnchor),
+            stack.widthAnchor.constraint(equalToConstant: width)
+        ])
+        stack.layoutSubtreeIfNeeded()
+        box.frame = NSRect(x: 0, y: 0, width: width, height: ceil(stack.fittingSize.height))
+        return box
+    }
+
     private static let pageSize = 2
 
     static func present(_ outcome: LookupOutcome, facility: String, in window: NSWindow?,
@@ -279,7 +316,7 @@ enum AddressFinder {
             hasMore = end < list.count
             if list.count == 1 {
                 alert.messageText = "Suggested address"
-                alert.informativeText = "\(list[0].address)\n\nMatched: \(describe(list[0]))\n\n\(warning)"
+                alert.accessoryView = AddressFinder.suggestionAccessory(facility: facility, body: "\(list[0].address)\n\nMatched: \(describe(list[0]))", warning: warning)
                 alert.addButton(withTitle: "Use This Address")
             } else {
                 alert.messageText = page == 0 ? "Possible addresses" : "More possible addresses"
@@ -287,7 +324,7 @@ enum AddressFinder {
                 for (i, c) in shown.enumerated() {
                     lines.append("\(start + i + 1). \(c.address)  (\(describe(c)))")
                 }
-                alert.informativeText = lines.joined(separator: "\n") + "\n\n" + warning
+                alert.accessoryView = AddressFinder.suggestionAccessory(facility: facility, body: lines.joined(separator: "\n"), warning: warning)
                 for i in 0..<shown.count { alert.addButton(withTitle: "Use #\(start + i + 1)") }
             }
             if hasMore {
