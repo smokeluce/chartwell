@@ -30,3 +30,37 @@ enum BuildInfo {
         return s + ")"
     }
 }
+
+enum SafeSave {
+    static func timestampedName(_ base: String, ext: String) -> String {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = "yyyy-MM-dd HHmm"
+        return base + " - " + f.string(from: Date()) + "." + ext
+    }
+
+    // Never replaces an existing file: adds " (2)", " (3)" and so on instead.
+    static func uniqueURL(_ url: URL) -> URL {
+        let fm = FileManager.default
+        if !fm.fileExists(atPath: url.path) { return url }
+        let dir = url.deletingLastPathComponent()
+        let ext = url.pathExtension
+        let base = url.deletingPathExtension().lastPathComponent
+        var n = 2
+        while true {
+            let name = base + " (\(n))" + (ext.isEmpty ? "" : "." + ext)
+            let candidate = dir.appendingPathComponent(name)
+            if !fm.fileExists(atPath: candidate.path) { return candidate }
+            n += 1
+        }
+    }
+
+    static func notifyIfRenamed(requested: URL, saved: URL) {
+        if requested.path == saved.path { return }
+        let a = NSAlert()
+        a.messageText = "Existing file kept"
+        a.informativeText = "A file named \u{201C}\(requested.lastPathComponent)\u{201D} already exists, so this export was saved as \u{201C}\(saved.lastPathComponent)\u{201D}. Nothing was replaced."
+        a.addButton(withTitle: "OK")
+        a.runModal()
+    }
+}

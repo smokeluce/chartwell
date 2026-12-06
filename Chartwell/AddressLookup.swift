@@ -206,7 +206,7 @@ enum AddressFinder {
             var collected = [AddressCandidate]()
             var seenAddr = Set<String>()
             for (i, q) in queries.enumerated() {
-                if collected.count >= 4 { break }
+                if collected.count >= 6 { break }
                 if i > 0 { Thread.sleep(forTimeInterval: 1.2) }
                 let sem = DispatchSemaphore(value: 0)
                 var got: [AddressCandidate]?
@@ -229,7 +229,7 @@ enum AddressFinder {
                 }
             }
             if !collected.isEmpty {
-                let top = Array(collected.prefix(4))
+                let top = Array(collected.prefix(6))
                 DispatchQueue.main.async { completion(.suggestions(top)) }
                 return
             }
@@ -248,10 +248,20 @@ enum AddressFinder {
         return String(c.displayName.prefix(110))
     }
 
+    private static let pageSize = 2
+
     static func present(_ outcome: LookupOutcome, facility: String, in window: NSWindow?,
+                        done: (() -> Void)? = nil,
                         use: @escaping (String) -> Void) {
+        AddressFinder.presentPage(outcome, facility: facility, page: 0, in: window, done: done, use: use)
+    }
+
+    private static func presentPage(_ outcome: LookupOutcome, facility: String, page: Int, in window: NSWindow?,
+                                    done: (() -> Void)?, use: @escaping (String) -> Void) {
         let alert = NSAlert()
         alert.alertStyle = .informational
+        var shown = [AddressCandidate]()
+        var hasMore = false
         switch outcome {
         case .notEnough:
             alert.messageText = "Not enough information to suggest an address"
@@ -263,27 +273,45 @@ enum AddressFinder {
             alert.addButton(withTitle: "OK")
         case .suggestions(let list):
             let warning = "This comes from OpenStreetMap and may be wrong or out of date. Check it before it goes on a form."
+            let start = page * AddressFinder.pageSize
+            let end = min(start + AddressFinder.pageSize, list.count)
+            shown = Array(list[start..<end])
+            hasMore = end < list.count
             if list.count == 1 {
                 alert.messageText = "Suggested address"
                 alert.informativeText = "\(list[0].address)\n\nMatched: \(describe(list[0]))\n\n\(warning)"
                 alert.addButton(withTitle: "Use This Address")
-                alert.addButton(withTitle: "Cancel")
             } else {
-                alert.messageText = "Several possible addresses"
+                alert.messageText = page == 0 ? "Possible addresses" : "More possible addresses"
                 var lines = [String]()
-                for (i, c) in list.enumerated() {
-                    lines.append("\(i + 1). \(c.address)  (\(describe(c)))")
+                for (i, c) in shown.enumerated() {
+                    lines.append("\(start + i + 1). \(c.address)  (\(describe(c)))")
                 }
                 alert.informativeText = lines.joined(separator: "\n") + "\n\n" + warning
-                for i in 0..<list.count { alert.addButton(withTitle: "Use #\(i + 1)") }
-                alert.addButton(withTitle: "Cancel")
+                for i in 0..<shown.count { alert.addButton(withTitle: "Use #\(start + i + 1)") }
             }
+            if hasMore {
+                let n = min(AddressFinder.pageSize, list.count - end)
+                alert.addButton(withTitle: n == 1 ? "Get 1 More Alternative" : "Get \(n) More Alternatives")
+            }
+            alert.addButton(withTitle: "Cancel")
         }
+        let shownNow = shown
+        let moreNow = hasMore
         let handle: (NSApplication.ModalResponse) -> Void = { r in
-            if case .suggestions(let list) = outcome {
-                let idx = r.rawValue - NSApplication.ModalResponse.alertFirstButtonReturn.rawValue
-                if idx >= 0 && idx < list.count { use(list[idx].address) }
+            let idx = r.rawValue - NSApplication.ModalResponse.alertFirstButtonReturn.rawValue
+            if idx >= 0 && idx < shownNow.count {
+                use(shownNow[idx].address)
+                done?()
+                return
             }
+            if moreNow && idx == shownNow.count {
+                DispatchQueue.main.async {
+                    AddressFinder.presentPage(outcome, facility: facility, page: page + 1, in: window, done: done, use: use)
+                }
+                return
+            }
+            done?()
         }
         if let w = window {
             alert.beginSheetModal(for: w, completionHandler: handle)

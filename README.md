@@ -33,7 +33,8 @@ Chartwell reads your records, groups visits by facility, lets you fill in addres
 - Filters apply to exports, so you can export a subset
 - Starts on built-in demo data (clearly labeled), so nothing personal loads until you open a file
 - Remembers the folder of the last file you opened
-- Address Book window (Chartwell menu, shift-command-A): search, edit, mark addresses as verified, look them up, and import or export a backup
+- Address Book window (Chartwell menu, shift-command-A): search, edit, mark addresses as verified, set one address for several facilities, look up all missing addresses in one pass, quick-add or paste a list, and import or export a backup
+- Exports never overwrite an existing file; a duplicate name is saved as "name (2)" instead
 - Optional address lookup: a wand icon in an empty Address cell proposes an address from OpenStreetMap. It asks permission first and sends only the facility name and city
 - Eye icon on every row: hover for a formatted visit card, click to pin it, or press Space on a selected row
 - Version and git build number shown in the window header

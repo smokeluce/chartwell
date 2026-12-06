@@ -210,12 +210,14 @@ final class MainViewController: NSViewController, NSTableViewDataSource, NSTable
         stamp.dateFormat = "yyyy-MM-dd"
         let panel = NSSavePanel()
         panel.allowedFileTypes = ["pdf"]
-        panel.nameFieldStringValue = "Future Medical Treatment Log - " + stamp.string(from: Date()) + ".pdf"
+        panel.nameFieldStringValue = SafeSave.timestampedName("Future Medical Treatment Log", ext: "pdf")
         panel.message = "Export the form as a PDF"
         panel.begin { response in
             guard response == .OK, let url = panel.url else { return }
-            if FormPDFRenderer().render(name: name, groups: groups, to: url) {
-                NSWorkspace.shared.activateFileViewerSelecting([url])
+            let target = SafeSave.uniqueURL(url)
+            if FormPDFRenderer().render(name: name, groups: groups, to: target) {
+                NSWorkspace.shared.activateFileViewerSelecting([target])
+                SafeSave.notifyIfRenamed(requested: url, saved: target)
             } else {
                 let alert = NSAlert()
                 alert.messageText = "Could not create the PDF"
@@ -307,12 +309,14 @@ final class MainViewController: NSViewController, NSTableViewDataSource, NSTable
         stamp.dateFormat = "yyyy-MM-dd"
         let panel = NSSavePanel()
         panel.allowedFileTypes = ["docx"]
-        panel.nameFieldStringValue = "Future Medical Treatment Log - " + stamp.string(from: Date()) + ".docx"
+        panel.nameFieldStringValue = SafeSave.timestampedName("Future Medical Treatment Log", ext: "docx")
         panel.message = "Export the form as a Word document"
         panel.begin { response in
             guard response == .OK, let url = panel.url else { return }
-            if FormDocxRenderer().render(name: name, groups: groups, to: url) {
-                NSWorkspace.shared.activateFileViewerSelecting([url])
+            let target = SafeSave.uniqueURL(url)
+            if FormDocxRenderer().render(name: name, groups: groups, to: target) {
+                NSWorkspace.shared.activateFileViewerSelecting([target])
+                SafeSave.notifyIfRenamed(requested: url, saved: target)
             } else {
                 let alert = NSAlert()
                 alert.messageText = "Could not create the Word document"
@@ -326,19 +330,21 @@ final class MainViewController: NSViewController, NSTableViewDataSource, NSTable
 
     func showAddressBook() {
         AddressBookWindow.shared.show(context: { [weak self] in
-            self?.addressContext() ?? (usage: [:], locations: [:])
+            self?.addressContext() ?? (usage: [:], locations: [:], names: [:])
         })
     }
 
-    private func addressContext() -> (usage: [String: Int], locations: [String: String]) {
+    private func addressContext() -> (usage: [String: Int], locations: [String: String], names: [String: String]) {
         var usage = [String: Int]()
         var places = [String: String]()
+        var names = [String: String]()
         for e in all {
             let k = AddressBook.shared.key(e.facility)
             usage[k, default: 0] += 1
             if places[k] == nil && !e.location.isEmpty { places[k] = e.location }
+            if names[k] == nil { names[k] = e.facility }
         }
-        return (usage, places)
+        return (usage, places, names)
     }
 
     // MARK: - Address lookup
